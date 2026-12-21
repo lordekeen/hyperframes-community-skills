@@ -1,0 +1,43 @@
+{
+  "title": "Obsidian credit card",
+  "video": { "width": 1920, "height": 1080, "fps": 30, "duration": 8 },
+  "scene": {
+    "background": { "gradient": { "type": "radial", "cx": 0.5, "cy": 0.45, "stops": [[0, "#1b1f2a"], [1, "#06070a"]] } },
+    "env": "studio"
+  },
+  "cards": [
+    {
+      "id": "obsidian",
+      "shape": "credit",
+      "finish": "metal",
+      "edge": { "color": "#1a1a1d", "finish": "metal" },
+      "glint": { "width": 0.07, "strength": 0.6, "angle": 30 },
+      "front": {
+        "background": { "gradient": { "type": "linear", "angle": 125, "stops": [[0, "#2a2c33"], [0.55, "#121317"], [1, "#050506"]] } },
+        "foil": [{ "x": 0.74, "y": 0.1, "w": 0.18, "h": 0.2, "radius": 0.03 }],
+        "layers": [
+          { "type": "pattern", "kind": "waves", "spacing": 0.035, "color": "rgba(255,255,255,0.05)", "frequency": 5 },
+          { "type": "text", "text": "OBSIDIAN", "x": 0.07, "y": 0.2, "size": 0.1, "font": "Montserrat", "weight": 700, "letterSpacing": 0.3, "color": "#d9d9de", "foil": true },
+          { "type": "chip", "x": 0.08, "y": 0.34, "w": 0.13 },
+          { "type": "text", "text": "4821  0937  5512  0046", "x": 0.07, "y": 0.68, "size": 0.085, "font": "Space Mono", "weight": 400, "letterSpacing": 0.06, "color": "#e9e9ee", "shadow": { "color": "rgba(0,0,0,0.6)", "blur": 0.006, "y": 0.004 } },
+          { "type": "text", "text": "VALID THRU 09/31", "x": 0.07, "y": 0.79, "size": 0.04, "font": "Inter", "weight": 400, "color": "rgba(230,230,236,0.7)" },
+          { "type": "text", "text": "ALEX RIVERA", "x": 0.07, "y": 0.9, "size": 0.055, "font": "Inter", "weight": 700, "letterSpacing": 0.12, "color": "#e9e9ee" },
+          { "type": "circle", "x": 0.82, "y": 0.84, "r": 0.075, "color": "rgba(220,220,226,0.55)" },
+          { "type": "circle", "x": 0.88, "y": 0.84, "r": 0.075, "color": "rgba(160,160,170,0.55)" }
+        ]
+      },
+      "back": {
+        "background": "#0d0e11",
+        "layers": [
+          { "type": "stripe", "y": 0.1, "h": 0.18, "color": "#000000" },
+          { "type": "rect", "x": 0.07, "y": 0.38, "w": 0.62, "h": 0.13, "color": "#e8e6df", "radius": 0.01 },
+          { "type": "pattern", "kind": "lines", "spacing": 0.012, "color": "rgba(0,0,0,0.08)" },
+          { "type": "rect", "x": 0.71, "y": 0.38, "w": 0.14, "h": 0.13, "color": "#ffffff", "radius": 0.01 },
+          { "type": "text", "text": "382", "x": 0.78, "y": 0.47, "size": 0.06, "font": "Space Mono", "weight": 400, "align": "center", "color": "#111111" },
+          { "type": "text", "text": "This card remains the property of the issuer.\nIf found, return to any branch.", "x": 0.07, "y": 0.68, "size": 0.038, "font": "Inter", "weight": 400, "lineHeight": 1.4, "color": "rgba(230,230,236,0.6)" }
+        ]
+      },
+      "motion": { "preset": "showcase", "float": { "amp": 0.02, "tilt": 2 } }
+    }
+  ]
+}

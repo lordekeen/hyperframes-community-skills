@@ -1,0 +1,36 @@
+{
+  "title": "Conference badge",
+  "video": { "width": 1920, "height": 1080, "fps": 30, "duration": 6 },
+  "scene": { "background": { "gradient": { "type": "linear", "angle": 180, "stops": [[0, "#0f2a2e"], [1, "#061214"]] } }, "env": "cool", "fill": 0.7 },
+  "cards": [
+    {
+      "id": "badge",
+      "shape": "badge",
+      "finish": "gloss",
+      "edge": { "color": "#ffffff" },
+      "front": {
+        "background": "#ffffff",
+        "layers": [
+          { "type": "rect", "x": 0, "y": 0, "w": 1, "h": 0.3, "fill": { "gradient": { "type": "linear", "angle": 110, "stops": [[0, "#13c2a3"], [1, "#0a6c8f"]] } } },
+          { "type": "rect", "x": 0.42, "y": 0.04, "w": 0.16, "h": 0.03, "radius": 0.015, "color": "#ffffff" },
+          { "type": "text", "text": "BUILDCONF 2027", "x": 0.5, "y": 0.18, "size": 0.04, "font": "Oswald", "weight": 700, "align": "center", "letterSpacing": 0.15, "color": "#ffffff" },
+          { "type": "circle", "x": 0.5, "y": 0.42, "r": 0.11, "color": "#e6f4f1", "stroke": "#13c2a3", "lineWidth": 0.006 },
+          { "type": "text", "text": "PN", "x": 0.5, "y": 0.42, "size": 0.08, "font": "Poppins", "weight": 700, "align": "center", "baseline": "middle", "color": "#0a6c8f" },
+          { "type": "text", "text": "Priya Nair", "x": 0.5, "y": 0.64, "size": 0.065, "font": "Poppins", "weight": 700, "align": "center", "maxWidth": 0.86, "color": "#0d1b1e" },
+          { "type": "text", "text": "Staff Engineer", "x": 0.5, "y": 0.7, "size": 0.035, "font": "Poppins", "weight": 400, "align": "center", "color": "#4b5d61" },
+          { "type": "rect", "x": 0.18, "y": 0.77, "w": 0.64, "h": 0.06, "radius": 0.03, "color": "#13c2a3" },
+          { "type": "text", "text": "SPEAKER", "x": 0.5, "y": 0.8, "size": 0.032, "font": "Oswald", "weight": 700, "align": "center", "baseline": "middle", "letterSpacing": 0.2, "color": "#ffffff" },
+          { "type": "barcode", "x": 0.2, "y": 0.87, "w": 0.6, "h": 0.07, "value": "PN-2027-0412", "color": "#0d1b1e" }
+        ]
+      },
+      "back": {
+        "background": "#0a6c8f",
+        "layers": [
+          { "type": "pattern", "kind": "grid", "spacing": 0.05, "color": "rgba(255,255,255,0.08)" },
+          { "type": "text", "text": "WIFI  buildconf-guest\nAPP   example.com/app", "x": 0.5, "y": 0.5, "size": 0.035, "font": "JetBrains Mono", "weight": 400, "align": "center", "lineHeight": 1.6, "color": "#e6f4f1" }
+        ]
+      },
+      "motion": { "preset": "hero-tilt", "float": { "amp": 0.03, "tilt": 3 } }
+    }
+  ]
+}

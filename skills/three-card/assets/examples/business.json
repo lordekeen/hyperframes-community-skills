@@ -1,0 +1,33 @@
+{
+  "title": "Letterpress business card",
+  "video": { "width": 1920, "height": 1080, "fps": 30, "duration": 6 },
+  "scene": { "background": "#e9e4da", "env": "warm", "exposure": 1.05, "shadowOpacity": 0.35 },
+  "cards": [
+    {
+      "id": "studio-card",
+      "shape": "business",
+      "finish": "matte",
+      "thickness": 0.9,
+      "edge": { "color": "#c2462e" },
+      "glint": { "strength": 0.25 },
+      "front": {
+        "background": "#f7f3ea",
+        "layers": [
+          { "type": "pattern", "kind": "noise", "spacing": 0.02, "color": "rgba(60,40,20,0.06)", "seed": "paper" },
+          { "type": "text", "text": "Juniper & Vale", "x": 0.08, "y": 0.42, "size": 0.12, "font": "EB Garamond", "weight": 400, "color": "#1f1d1a" },
+          { "type": "text", "text": "Design studio", "x": 0.08, "y": 0.55, "size": 0.055, "font": "EB Garamond", "weight": 400, "italic": true, "color": "#6b645a" },
+          { "type": "line", "x": 0.08, "y": 0.66, "x2": 0.3, "y2": 0.66, "lineWidth": 0.004, "color": "#c2462e" },
+          { "type": "text", "text": "Sam Okafor  ·  Partner\nhello@example.com", "x": 0.08, "y": 0.78, "size": 0.045, "font": "Inter", "weight": 400, "lineHeight": 1.5, "color": "#3a362f" }
+        ]
+      },
+      "back": {
+        "background": "#c2462e",
+        "layers": [
+          { "type": "text", "text": "J&V", "x": 0.5, "y": 0.6, "size": 0.3, "font": "EB Garamond", "weight": 400, "align": "center", "color": "#f7f3ea", "foil": true }
+        ],
+        "foilStrength": 0.5
+      },
+      "motion": { "preset": "drop-in" }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "title": "Concert ticket",
+  "video": { "width": 1920, "height": 1080, "fps": 30, "duration": 7 },
+  "scene": { "background": { "gradient": { "type": "radial", "cx": 0.5, "cy": 0.4, "stops": [[0, "#2a0f2e"], [1, "#08040a"]] } }, "env": "neon", "fill": 0.8 },
+  "cards": [
+    {
+      "id": "ticket",
+      "shape": "ticket",
+      "finish": "satin",
+      "edge": { "color": "#f4e9d8" },
+      "front": {
+        "background": "#f4e9d8",
+        "foil": [{ "x": 0.035, "y": 0.1, "w": 0.66, "h": 0.8, "radius": 0.03 }],
+        "foilStrength": 0.45,
+        "layers": [
+          { "type": "rect", "x": 0.035, "y": 0.1, "w": 0.66, "h": 0.8, "radius": 0.03, "fill": { "gradient": { "type": "linear", "angle": 120, "stops": [[0, "#ff3d7f"], [0.5, "#7a2cff"], [1, "#1fd1ff"]] } } },
+          { "type": "pattern", "kind": "lines", "spacing": 0.02, "color": "rgba(255,255,255,0.07)" },
+          { "type": "text", "text": "NIGHT ORBIT", "x": 0.07, "y": 0.42, "size": 0.2, "font": "League Gothic", "weight": 400, "letterSpacing": 0.04, "color": "#ffffff" },
+          { "type": "text", "text": "LIVE AT THE HARBOR HALL", "x": 0.07, "y": 0.56, "size": 0.065, "font": "Oswald", "weight": 700, "letterSpacing": 0.14, "color": "rgba(255,255,255,0.85)" },
+          { "type": "text", "text": "SAT 14 AUG  ·  DOORS 19:00", "x": 0.07, "y": 0.8, "size": 0.06, "font": "Space Mono", "weight": 400, "color": "#ffffff" },
+          { "type": "line", "x": 0.72, "y": 0.05, "x2": 0.72, "y2": 0.95, "lineWidth": 0.006, "dash": [0.03, 0.025], "color": "rgba(40,20,40,0.45)" },
+          { "type": "text", "text": "ADMIT ONE", "x": 0.86, "y": 0.22, "size": 0.07, "font": "Oswald", "weight": 700, "align": "center", "letterSpacing": 0.1, "color": "#2a0f2e" },
+          { "type": "text", "text": "SEC B · ROW 12 · SEAT 7", "x": 0.86, "y": 0.34, "size": 0.045, "font": "Inter", "weight": 700, "align": "center", "color": "#2a0f2e" },
+          { "type": "barcode", "x": 0.76, "y": 0.45, "w": 0.2, "h": 0.36, "value": "NO-0814-B12-7", "color": "#2a0f2e" },
+          { "type": "text", "text": "NO-0814-B12-7", "x": 0.86, "y": 0.88, "size": 0.035, "font": "Space Mono", "weight": 400, "align": "center", "color": "#2a0f2e" }
+        ]
+      },
+      "back": {
+        "background": "#f4e9d8",
+        "layers": [
+          { "type": "text", "text": "Non-transferable. Valid for one entry.\nKeep this ticket until the end of the event.", "x": 0.06, "y": 0.45, "size": 0.05, "font": "Inter", "weight": 400, "lineHeight": 1.5, "color": "rgba(42,15,46,0.7)" }
+        ]
+      },
+      "motion": { "preset": "deal", "float": { "amp": 0.015, "tilt": 1.5 } },
+      "layout": { "rz": -4 }
+    }
+  ]
+}
