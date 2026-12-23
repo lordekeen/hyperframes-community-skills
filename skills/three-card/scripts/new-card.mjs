@@ -12,6 +12,15 @@
      assets/images/*       every image the spec names (copied, renamed)
      hyperframes.json, meta.json
 
+   A spec with "mode": "overlay" adds a layer of cards to an EXISTING HyperFrames
+   project instead. --out is that project (it must have an index.html). Writes:
+     compositions/<id>.html          the scene file to mount
+     assets/cards/<id>/cards.js      the validated spec
+     assets/cards/<id>/*             its images
+     assets/kit/card3d.js, card3d-overlay.js
+   It never edits index.html: it prints the host element to paste there.
+   An existing layer or a changed kit file is refused unless --force is given.
+
    Safety contract:
    - The spec is untrusted input. It is validated field by field (types,
      ranges, enums), text is stripped of control characters and capped, and
@@ -148,10 +157,19 @@ const IMAGE_EXT = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"];
 const SHAPES = ["credit", "business", "playing", "trading", "tarot", "badge", "ticket", "postcard", "square", "phone"];
 const FINISHES = ["matte", "satin", "gloss", "metal", "glass", "holo"];
 const PRESETS = ["showcase", "hero-tilt", "flip-reveal", "drop-in", "spin", "deal", "still"];
+const OVERLAY_KEYS = ["x", "y", "z", "rx", "ry", "rz", "glint", "foil", "opacity"];
 const POSE_KEYS = ["x", "y", "z", "rx", "ry", "rz", "scale", "glint", "foil", "opacity"];
 const CAM_KEYS = ["zoom", "panX", "panY", "orbit", "tilt", "light"];
 
-/* ---------- images: copied into out/assets/images ---------- */
+const isOverlay = isObj(raw) && raw.mode === "overlay";
+if (isObj(raw) && raw.mode !== undefined && !isOverlay && raw.mode !== "standalone") die("mode must be standalone or overlay");
+const overlayId = isOverlay ? raw.id : undefined;
+if (isOverlay && (typeof overlayId !== "string" || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(overlayId) || overlayId.length > 40)) {
+  die("an overlay needs an id: lowercase words joined by hyphens, like cards-behind");
+}
+const imageDir = isOverlay ? "assets/cards/" + overlayId + "/" : "assets/images/";
+
+/* ---------- images: copied into out/assets/images (overlay: assets/cards/<id>) ---------- */
 
 const imageCopies = new Map();   // source abs path -> served path
 function image(v, path) {
@@ -167,7 +185,7 @@ function image(v, path) {
   if (!IMAGE_EXT.includes(ext)) die(path + ": image must be one of " + IMAGE_EXT.join(" "));
   if (!imageCopies.has(src)) {
     const stem = basename(src, extname(src)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "image";
-    imageCopies.set(src, "assets/images/" + String(imageCopies.size + 1).padStart(2, "0") + "-" + stem + ext);
+    imageCopies.set(src, imageDir + String(imageCopies.size + 1).padStart(2, "0") + "-" + stem + ext);
   }
   return imageCopies.get(src);
 }
@@ -175,6 +193,7 @@ function image(v, path) {
 /* ---------- layers and faces ---------- */
 
 const fonts = new Set();
+const variables = new Map();     // overlay copy a person can edit in Studio: id -> default text
 
 function layer(v, path) {
   if (!isObj(v)) die(path + " must be an object");
@@ -214,6 +233,13 @@ function layer(v, path) {
     case "text": {
       L.text = text(v.text, path + ".text", 500);
       if (L.text === undefined) die(path + ".text is required");
+      if (v.var !== undefined) {
+        if (!isOverlay) die(path + ".var works in overlay mode only");
+        if (typeof v.var !== "string" || !/^[a-z][a-z0-9-]{0,59}$/.test(v.var)) die(path + ".var must be a lowercase id like headline or card-title");
+        if (variables.has(v.var) && variables.get(v.var) !== L.text) die(path + ".var " + v.var + " is already used with a different text");
+        variables.set(v.var, L.text);
+        L.var = v.var;
+      }
       if (v.font !== undefined) {
         if (typeof v.font !== "string" || !FONT_RE.test(v.font)) die(path + ".font must be a plain font family name (letters, digits, spaces, hyphens)");
         L.font = v.font;
@@ -283,6 +309,16 @@ function face(v, path) {
   return F;
 }
 
+function glint(v, path) {
+  if (!isObj(v)) die(path + " must be { width, strength, angle, color }");
+  return {
+    width: number(v.width, path + ".width", 0.005, 1, undefined),
+    strength: number(v.strength, path + ".strength", 0, 3, undefined),
+    angle: number(v.angle, path + ".angle", -360, 360, undefined),
+    color: color(v.color, path + ".color"),
+  };
+}
+
 /* ---------- motion ---------- */
 
 function pose(v, path, keys, range) {
@@ -317,6 +353,158 @@ function moves(v, path, keys, duration) {
   });
 }
 
+/* ---------- overlay mode ---------- */
+
+function ease(v, path) {
+  if (v === undefined) return undefined;
+  if (typeof v !== "string" || !EASE_RE.test(v)) die(path + " must be a GSAP ease name like power2.inOut");
+  return v;
+}
+
+// Unknown keys are dropped; say so, since a typo would otherwise vanish.
+function known(v, path, keys) {
+  for (const k of Object.keys(v)) if (!keys.includes(k)) warn(path + "." + k + " is not a known key and was ignored");
+}
+
+function step(v, path, C) {
+  if (!isObj(v)) die(path + " must be an object");
+  known(v, path, ["layers", "at", "dur", "ease", "lift", "wipe", "side", "count"]);
+  const S = {
+    at: number(v.at, path + ".at", 0, D, undefined),
+    dur: number(v.dur, path + ".dur", 0.001, D, undefined),
+    ease: ease(v.ease, path + ".ease"),
+    lift: number(v.lift, path + ".lift", 0, 300, undefined),
+    wipe: bool(v.wipe, path + ".wipe", undefined),
+    side: oneOf(v.side, path + ".side", ["front", "back"], undefined),
+  };
+  if (S.wipe && S.at === undefined) die(path + ".wipe needs an at time");
+  if (S.at !== undefined && (S.at < C.in || S.at >= C.out)) warn(path + ".at (" + S.at + "s) is outside the card's in and out times");
+  if (!Array.isArray(v.layers) || !v.layers.length || v.layers.length > 50) die(path + ".layers must list 1-50 layers");
+  S.layers = v.layers.map((l, i) => layer(l, path + ".layers[" + i + "]"));
+  if (v.count !== undefined) {
+    if (S.wipe) die(path + " cannot both wipe and count");
+    if (!isObj(v.count) || v.count.to === undefined) die(path + ".count must be { from, to }");
+    S.count = { from: number(v.count.from, path + ".count.from", -1e12, 1e12, 0), to: number(v.count.to, path + ".count.to", -1e12, 1e12) };
+    if (!S.layers.some((l) => l.type === "text" && l.text.includes("{n}"))) die(path + ".count needs a text layer with {n} where the number goes");
+  }
+  return S;
+}
+
+function overlayCard(c, i) {
+  const p = "cards[" + i + "]";
+  if (!isObj(c)) die(p + " must be an object");
+  known(c, p, ["id", "x", "y", "w", "h", "in", "out", "radius", "thickness", "finish", "foilStrength", "foilLines",
+    "shadow", "front", "back", "edge", "glint", "frost", "motion", "steps", "shape", "layout"]);
+  const need = (k, min, max) => { if (c[k] === undefined) die(p + "." + k + " is required in overlay mode"); return number(c[k], p + "." + k, min, max); };
+  const C = {
+    id: text(c.id, p + ".id", 40) || "card" + (i + 1),
+    x: need("x", -4096, 8192), y: need("y", -4096, 8192), w: need("w", 20, 4096), h: need("h", 20, 4096),
+    in: number(c.in, p + ".in", 0, D, 0), out: number(c.out, p + ".out", 0, D, D),
+    radius: number(c.radius, p + ".radius", 0, 500, 22),
+    thickness: number(c.thickness, p + ".thickness", 1, 200, 18),
+    finish: oneOf(c.finish, p + ".finish", FINISHES, "satin"),
+    foilStrength: number(c.foilStrength, p + ".foilStrength", 0, 3, undefined),
+    foilLines: number(c.foilLines, p + ".foilLines", 0, 2000, undefined),
+    shadow: c.shadow === false ? 0 : number(c.shadow === true ? undefined : c.shadow, p + ".shadow", 0, 1, 0.34),
+    front: face(c.front, p + ".front"),
+    back: face(c.back, p + ".back"),
+  };
+  if (!C.front) die(p + ".front is required in overlay mode");
+  if (C.out <= C.in) die(p + ".out must be later than " + p + ".in");
+  if (c.shape !== undefined || c.layout !== undefined) warn(p + ": shape and layout are ignored in overlay mode; use x, y, w, h");
+  if (c.edge !== undefined) {
+    if (!isObj(c.edge)) die(p + ".edge must be { color, finish }");
+    C.edge = { color: color(c.edge.color, p + ".edge.color"), finish: oneOf(c.edge.finish, p + ".edge.finish", FINISHES, undefined) };
+  }
+  if (c.glint !== undefined) C.glint = glint(c.glint, p + ".glint");
+  if (c.frost !== undefined && c.frost !== false) {
+    const f = c.frost === true ? {} : c.frost;
+    if (!isObj(f)) die(p + ".frost must be true, false or { blur, brightness, saturate }");
+    C.frost = {
+      blur: number(f.blur, p + ".frost.blur", 0, 60, 9),
+      brightness: number(f.brightness, p + ".frost.brightness", 0, 3, 1),
+      saturate: number(f.saturate, p + ".frost.saturate", 0, 3, 1.2),
+    };
+  }
+  const m = c.motion === undefined ? {} : c.motion;
+  if (!isObj(m)) die(p + ".motion must be an object");
+  known(m, p + ".motion", ["preset", "tilt", "stay", "from", "moves"]);
+  C.motion = {
+    preset: oneOf(m.preset, p + ".motion.preset", ["fly-in", "still"], m.moves ? "still" : "fly-in"),
+    tilt: number(m.tilt, p + ".motion.tilt", 0, 60, undefined),
+    stay: bool(m.stay, p + ".motion.stay", undefined),
+    from: pose(m.from, p + ".motion.from", OVERLAY_KEYS, 10000),
+    moves: moves(m.moves, p + ".motion.moves", OVERLAY_KEYS, D),
+  };
+  if (C.motion.preset === "fly-in" && C.out - C.in < 1.2) warn(p + " is on screen for under 1.2s: fly-in has no time to settle");
+  if (C.motion.preset === "still" && !(C.motion.from && C.motion.from.opacity) && !(C.motion.moves || []).some((k) => k.to.opacity)) {
+    warn(p + " never becomes visible: cards start at opacity 0; set motion.from.opacity or animate it");
+  }
+  if (c.steps !== undefined) {
+    if (!Array.isArray(c.steps) || c.steps.length > 40) die(p + ".steps must be an array of up to 40 steps");
+    C.steps = c.steps.map((s, j) => step(s, p + ".steps[" + j + "]", C));
+  }
+  return C;
+}
+
+function buildOverlay() {
+  const out = resolve(args.out);
+  refuseSymlink(out);
+  if (!existsSync(join(out, "index.html"))) die("overlay mode adds cards to an existing HyperFrames project: no index.html in " + out);
+  if (raw.camera !== undefined) warn("camera is ignored in overlay mode");
+  const sc = isObj(raw.scene) ? raw.scene : {};
+  if (sc.background !== undefined) warn("scene.background is ignored in overlay mode: the film is the background");
+  const scene = {
+    env: oneOf(sc.env, "scene.env", ["studio", "warm", "cool", "neon"], "studio"),
+    lens: number(sc.lens, "scene.lens", 300, 20000, undefined),
+    keyLight: number(sc.keyLight, "scene.keyLight", 0, 20, undefined),
+    rimLight: number(sc.rimLight, "scene.rimLight", 0, 20, undefined),
+    ambient: number(sc.ambient, "scene.ambient", 0, 10, undefined),
+    faceLight: number(sc.faceLight, "scene.faceLight", 0, 1, undefined),
+  };
+  if (!Array.isArray(raw.cards) || raw.cards.length < 1 || raw.cards.length > 24) die("cards must list 1-24 cards in overlay mode");
+  const list = raw.cards.map(overlayCard);
+  const id = overlayId, title = text(raw.title, "title", 80) || id;
+  const data = JSON.parse(JSON.stringify({ title, video, scene, cards: list }));
+
+  const real = realpathSync(out);
+  const target = (rel) => {              // every folder on the way must be a real folder inside the project
+    const parts = rel.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const d = join(real, ...parts.slice(0, i));
+      refuseSymlink(d);
+      mkdirSync(d, { recursive: true });
+    }
+    refuseSymlink(join(real, rel));
+    return join(real, rel);
+  };
+  const scenePath = "compositions/" + id + ".html", dir = "assets/cards/" + id;
+  const kit = ["card3d.js", "card3d-overlay.js"].map((n) => [join(SKILL_DIR, "assets", "kit", n), "assets/kit/" + n]);
+  if (!args.force) {
+    for (const p of [scenePath, dir]) if (existsSync(join(real, p))) die(p + " already exists (pass --force to overwrite this layer)");
+    for (const [src, p] of kit) {
+      if (existsSync(join(real, p)) && !readFileSync(join(real, p)).equals(readFileSync(src))) die(p + " exists and is different (pass --force to replace it)");
+    }
+  }
+  let page = readFileSync(join(SKILL_DIR, "assets", "template", "overlay.html"), "utf8");
+  const decl = [...variables].map(([v, d]) => ({ id: v, type: "string", label: v.replace(/-/g, " "), default: d }));
+  const fill = { TITLE: esc(title).replace(/--/g, "- -"), ID: id, WIDTH: video.width, HEIGHT: video.height, VARIABLES: esc(JSON.stringify(decl)), FONT_PROBES: fontProbes() };
+  page = page.replace(/{{([A-Z_]+)}}/g, (all, k) => (k in fill ? String(fill[k]) : die("template has an unknown token: " + k)));
+  writeFileSync(target(scenePath), page);
+  writeFileSync(target(dir + "/cards.js"),
+    "/* Cards of the " + id + " overlay (three-card). Edit here or rebuild with new-card.mjs. */\n" +
+    "(window.CARD_OVERLAYS = window.CARD_OVERLAYS || {})[" + JSON.stringify(id) + "] = " + JSON.stringify(data, null, 2) + ";\n");
+  for (const [src, p] of kit) copyFileSync(src, target(p));
+  for (const [src, p] of imageCopies) copyFileSync(src, target(p));
+
+  warnings.forEach((m) => console.warn("warning: " + m));
+  console.log("built " + scenePath + " in " + real);
+  console.log("  " + list.length + " card(s), " + video.width + "x" + video.height + ", " + D + "s, " + variables.size + " editable text(s), " + imageCopies.size + " image(s)");
+  console.log("mount it in index.html; its z-index decides what it is in front of:");
+  console.log('  <div id="' + id + '" class="clip" data-composition-id="' + id + '" data-composition-src="' + scenePath + '" data-start="0" data-duration="' + D +
+    '" data-track-index="1" data-track-kind="graphics" data-width="' + video.width + '" data-height="' + video.height + '" style="position: absolute; inset: 0; z-index: 10"></div>');
+}
+
 /* ---------- the spec ---------- */
 
 if (!isObj(raw)) die("spec must be a JSON object");
@@ -329,6 +517,7 @@ const video = {
 };
 if (!Number.isInteger(video.width) || !Number.isInteger(video.height)) die("video.width and video.height must be whole pixels");
 const D = video.duration;
+if (isOverlay) { buildOverlay(); process.exit(0); }
 
 const sIn = isObj(raw.scene) ? raw.scene : {};
 const scene = {
@@ -376,13 +565,7 @@ const cards = raw.cards.map((c, i) => {
     C.edge = { color: color(c.edge.color, p + ".edge.color"), finish: oneOf(c.edge.finish, p + ".edge.finish", FINISHES, undefined) };
   }
   if (c.glint !== undefined) {
-    if (!isObj(c.glint)) die(p + ".glint must be { width, strength, angle, color }");
-    C.glint = {
-      width: number(c.glint.width, p + ".glint.width", 0.005, 1, undefined),
-      strength: number(c.glint.strength, p + ".glint.strength", 0, 3, undefined),
-      angle: number(c.glint.angle, p + ".glint.angle", -360, 360, undefined),
-      color: color(c.glint.color, p + ".glint.color"),
-    };
+    C.glint = glint(c.glint, p + ".glint");
   }
   if (c.layout !== undefined) C.layout = pose(c.layout, p + ".layout", ["x", "y", "z", "rx", "ry", "rz", "scale"], 10000);
   const m = isObj(c.motion) ? c.motion : {};
@@ -418,14 +601,18 @@ function cssBackground(bg) {
   return "linear-gradient(" + (g.angle ?? 180) + "deg, " + stops + ")";
 }
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 
-const probes = [...fonts].map((f) => {
-  const [family, weight, italic] = JSON.parse(f);
-  return '<span style="font-family: \'' + esc(family) + '\'; font-weight: ' + weight +
-    (italic ? "; font-style: italic" : "") + '">Aa</span>';
-}).join("");
+function fontProbes() {
+  return [...fonts].map((f) => {
+    const [family, weight, italic] = JSON.parse(f);
+    return '<span style="font-family: \'' + esc(family) + '\'; font-weight: ' + weight +
+      (italic ? "; font-style: italic" : "") + '">Aa</span>';
+  }).join("");
+}
 
 /* ---------- symlink-safe output ---------- */
 
@@ -464,7 +651,7 @@ const tokens = {
   FPS: String(video.fps),
   DURATION: String(video.duration),
   BG: cssBackground(scene.background),
-  FONT_PROBES: probes,
+  FONT_PROBES: fontProbes(),
 };
 for (const [k, v] of Object.entries(tokens)) html = html.split("{{" + k + "}}").join(v);
 const left = html.match(/{{[A-Z_]+}}/);

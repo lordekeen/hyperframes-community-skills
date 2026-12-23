@@ -26,7 +26,7 @@ directory under `skills/` is independent and can be installed on its own.
 | [`p5-paint-animation`](skills/p5-paint-animation/) | Turns text, photos, and short clips into deterministic p5.js handwriting, paint-on, and living-painting animations. |
 | [`prod-by-claude`](skills/prod-by-claude/) | Turns a Strudel live-coding track into a 1080×1080 video where every code token lights up on the note it plays, with theme switches, graffiti ASCII drops and a typed sign-off. |
 | [`session-story`](skills/session-story/) | Has your agent animate a typical session with you, start to finish: your real messages arrive as paper planes, mallets and butterflies in a room it decorates from what it knows about you, scored with music it composes itself. |
-| [`three-card`](skills/three-card/) | Builds any physical card (credit, metal, trading, business, badge, ticket, playing cards and custom sizes) as a real Three.js object from a JSON spec, with foil, glint and thickness, and animates it with flip, tilt and deal presets or custom keyframes. |
+| [`three-card`](skills/three-card/) | Builds any physical card (credit, metal, trading, business, badge, ticket, playing cards and custom sizes) as a real Three.js object from a JSON spec, with foil, glint and thickness, and animates it with flip, tilt and deal presets or custom keyframes; an overlay mode puts 3D info cards over the footage of an existing film. |
 | [`vox-explainer`](skills/vox-explainer/) | Builds 60–90 second, collage-style HyperFrames explainers from a topic, document, or link. |
 | [`x-posting-license`](skills/x-posting-license/) | Renders a 10s animated "posting license" ID-card video for any X profile from a locked composition template. |
 

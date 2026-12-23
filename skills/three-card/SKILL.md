@@ -9,9 +9,12 @@ description: >
   (gradients, text, images, chips, stripes, barcodes, patterns, foil stamping),
   the card has real thickness, bevelled edges, gloss/metal/holo finishes, a
   glint sweep and a contact shadow, and moves through presets (showcase,
-  flip-reveal, hero-tilt, drop-in, spin, deal) or your own keyframes. Trigger
+  flip-reveal, hero-tilt, drop-in, spin, deal) or your own keyframes. An overlay
+  mode puts glass or solid 3D info cards over footage in an existing HyperFrames
+  film, in front of or behind a cutout, with text that lands on cue. Trigger
   on: "3D card", "card flip video", "credit card animation", "holo card",
-  "trading card reveal", "spinning badge", "ticket reveal", "card mockup video".
+  "trading card reveal", "spinning badge", "ticket reveal", "card mockup video",
+  "3D cards over footage", "floating info cards behind the speaker".
 ---
 
 # three-card
@@ -20,6 +23,11 @@ A card is described in one JSON spec. `scripts/new-card.mjs` validates it and
 writes a complete HyperFrames project; the engine (`assets/kit/card3d.js`)
 builds the card in Three.js and drives it from a paused GSAP timeline, so every
 frame is a pure function of time and renders identically.
+
+There are two modes: **standalone** (the default) makes a complete card video,
+and **overlay** adds a layer of cards to a film that already exists. For an
+overlay, read [references/overlay.md](references/overlay.md) and follow the
+workflow there instead of steps 1 to 3 below.
 
 ## When to use, when not
 
@@ -56,6 +64,10 @@ Do not use it for:
   `assets/images/*`, `hyperframes.json`, `meta.json`, an empty `renders/`). It
   refuses a non-empty `--out` unless `--force`, and `--force` overwrites those
   files only and never deletes. It refuses to write through symlinks.
+- In overlay mode `--out` is an existing project, and the script writes only
+  `compositions/<id>.html`, `assets/cards/<id>/` and the two engine files in
+  `assets/kit/`. It never edits `index.html`; it prints the element to paste.
+  An existing layer or a different engine file is refused unless `--force`.
 - No credentials, no paid services, no telemetry.
 
 ## Workflow
@@ -74,6 +86,7 @@ spec resolve from the spec file's folder.
    | `business.json` | Matte letterpress business card on paper, coloured edge, `drop-in` |
    | `badge.json` | Portrait conference badge with barcode, `hero-tilt` |
    | `ticket.json` | Wide event ticket with tear line, holo panel, barcode stub, `deal` |
+   | `overlay-interview.json` | Overlay mode: a name card and a count-up beside a speaker (see [references/overlay.md](references/overlay.md)) |
    | `poker-hand.json` | Five playing cards fanned with `layout`, staggered custom moves, camera dolly |
 
    Or build an example straight away to see it:

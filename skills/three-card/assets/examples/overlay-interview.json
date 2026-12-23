@@ -1,0 +1,32 @@
+{
+  "mode": "overlay",
+  "id": "cards-behind",
+  "title": "Cards beside a speaker",
+  "video": { "width": 1920, "height": 1080, "duration": 9 },
+  "cards": [
+    {
+      "id": "guest",
+      "x": 1060, "y": 170, "w": 740, "h": 400, "in": 0.3, "out": 4.6,
+      "edge": { "color": "#0f766e" },
+      "frost": { "brightness": 0.75 },
+      "front": { "background": { "gradient": { "angle": 155, "stops": [[0, "rgba(15,118,110,0.7)"], [1, "rgba(15,118,110,0.9)"]] } } },
+      "steps": [
+        { "lift": 30, "layers": [{ "type": "text", "var": "guest-name", "text": "Mara Ellison", "x": 0.5, "y": 0.4, "size": 0.2, "font": "Poppins", "weight": 700, "align": "center", "baseline": "middle", "maxWidth": 0.86 }] },
+        { "at": 1.2, "wipe": true, "layers": [{ "type": "rect", "x": 0.42, "y": 0.56, "w": 0.16, "h": 0.02, "radius": 0.01, "color": "#ffffff" }] },
+        { "at": 1.5, "layers": [{ "type": "text", "var": "guest-role", "text": "Founder, Tidewell Farms", "x": 0.5, "y": 0.7, "size": 0.09, "font": "Inter", "weight": 600, "align": "center", "baseline": "middle", "maxWidth": 0.86 }] }
+      ]
+    },
+    {
+      "id": "harvest",
+      "x": 1060, "y": 170, "w": 740, "h": 400, "in": 4.8, "out": 9,
+      "edge": { "color": "#a7d8d3" },
+      "frost": true,
+      "front": { "background": { "gradient": { "angle": 155, "stops": [[0, "rgba(236,250,248,0.78)"], [1, "rgba(190,228,223,0.88)"]] } } },
+      "motion": { "stay": true },
+      "steps": [
+        { "layers": [{ "type": "text", "var": "harvest-label", "text": "Crates packed this season", "x": 0.5, "y": 0.24, "size": 0.085, "font": "Inter", "weight": 600, "align": "center", "baseline": "middle", "color": "#0f766e", "maxWidth": 0.86 }] },
+        { "at": 5.0, "dur": 1.4, "lift": 34, "count": { "to": 12500 }, "layers": [{ "type": "text", "text": "{n}", "x": 0.5, "y": 0.57, "size": 0.34, "font": "Poppins", "weight": 800, "align": "center", "baseline": "middle", "color": "#10302d" }] }
+      ]
+    }
+  ]
+}

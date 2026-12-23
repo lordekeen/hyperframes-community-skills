@@ -12,13 +12,17 @@
  *   - no requestAnimationFrame, timers or clocks: the timeline's onUpdate draws.
  *
  * Load order in index.html: three.min.js -> gsap.min.js -> card.js -> card3d.js.
+ * In overlay mode (window.CARD_OVERLAYS instead of CARD_SPEC) this file only
+ * provides the shared parts as window.ThreeCardKit; card3d-overlay.js draws.
  * Requires three@0.147.0 (global build) and gsap@3.14.2.
  */
 (function () {
   'use strict';
 
   var SPEC = window.CARD_SPEC;
-  if (!SPEC) throw new Error('[three-card] window.CARD_SPEC is missing: card.js did not load');
+  if (!SPEC && !window.CARD_OVERLAYS) throw new Error('[three-card] window.CARD_SPEC is missing: card.js did not load');
+  if (window.ThreeCardKit) return;   // already loaded by another overlay layer
+  var THREE = window.THREE;
   var COMP_ID = 'three-card';
 
   /* ------------------------------------------------------------------ *
@@ -400,29 +404,8 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Renderer, scene, camera, environment
+   * Reflection environment
    * ------------------------------------------------------------------ */
-
-  var video = SPEC.video || {};
-  var VW = num(video.width, 1920), VH = num(video.height, 1080);
-  var DURATION = num(video.duration, 8);
-  var sceneSpec = SPEC.scene || {};
-
-  var canvas = document.getElementById('card-canvas');
-  var renderer = new THREE.WebGLRenderer({
-    canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true
-  });
-  renderer.setPixelRatio(1);
-  renderer.setSize(VW, VH, false);
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = num(sceneSpec.exposure, 1.0);
-  renderer.physicallyCorrectLights = true;
-
-  var scene = new THREE.Scene();
-  var FOV = num((SPEC.camera || {}).fov, 30);
-  var camera = new THREE.PerspectiveCamera(FOV, VW / VH, 0.05, 200);
 
   // A dark studio with soft light strips, baked once into a PMREM env map.
   // Reflections come from the strips; the card turns through them, so
@@ -433,7 +416,7 @@
     cool:   [0xd8e6ff, 0xc0d4ff, 0xffe6cc],
     neon:   [0xff4fd8, 0x3fd2ff, 0x9d6bff]
   };
-  function buildEnvironment(kind) {
+  function buildEnvironment(renderer, kind) {
     var tones = ENV_TONES[kind] || ENV_TONES.studio;
     var env = new THREE.Scene();
     var room = new THREE.Mesh(
@@ -456,15 +439,6 @@
     pmrem.dispose();
     return rt.texture;
   }
-  scene.environment = buildEnvironment(sceneSpec.env || 'studio');
-
-  var keyLight = new THREE.DirectionalLight(0xfff1e0, num(sceneSpec.keyLight, 2.2));
-  scene.add(keyLight);
-  var rimLight = new THREE.DirectionalLight(0xbcd2ff, num(sceneSpec.rimLight, 1.4));
-  rimLight.position.set(4, 2, -5);
-  scene.add(rimLight);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x202028, num(sceneSpec.ambient, 0.35)));
-
   /* ------------------------------------------------------------------ *
    * Foil + glint overlay shader
    * Additive layer just above a face. Holographic colour shifts with the
@@ -577,6 +551,48 @@
     for (var k in extra) if (extra[k] !== undefined) p[k] = extra[k];
     return new THREE.MeshPhysicalMaterial(p);
   }
+
+  // Shared with card3d-overlay.js.
+  window.ThreeCardKit = {
+    THREE: THREE, num: num, paintFace: paintFace, buildEnvironment: buildEnvironment,
+    makeOverlayMaterial: makeOverlayMaterial, roundedShape: roundedShape, faceGeometry: faceGeometry,
+    physical: physical, addMotion: addMotion, loadAssets: loadAssets
+  };
+  if (!SPEC) return;     // overlay mode: everything below is the standalone card video
+
+  /* ------------------------------------------------------------------ *
+   * Renderer, scene, camera, environment
+   * ------------------------------------------------------------------ */
+
+  var video = SPEC.video || {};
+  var VW = num(video.width, 1920), VH = num(video.height, 1080);
+  var DURATION = num(video.duration, 8);
+  var sceneSpec = SPEC.scene || {};
+
+  var canvas = document.getElementById('card-canvas');
+  var renderer = new THREE.WebGLRenderer({
+    canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true
+  });
+  renderer.setPixelRatio(1);
+  renderer.setSize(VW, VH, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = num(sceneSpec.exposure, 1.0);
+  renderer.physicallyCorrectLights = true;
+
+  var scene = new THREE.Scene();
+  var FOV = num((SPEC.camera || {}).fov, 30);
+  var camera = new THREE.PerspectiveCamera(FOV, VW / VH, 0.05, 200);
+
+  scene.environment = buildEnvironment(renderer, sceneSpec.env || 'studio');
+
+  var keyLight = new THREE.DirectionalLight(0xfff1e0, num(sceneSpec.keyLight, 2.2));
+  scene.add(keyLight);
+  var rimLight = new THREE.DirectionalLight(0xbcd2ff, num(sceneSpec.rimLight, 1.4));
+  rimLight.position.set(4, 2, -5);
+  scene.add(rimLight);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x202028, num(sceneSpec.ambient, 0.35)));
 
   var cards = [];       // { spec, group, pivot, overlays:[], state }
   var mmToWorld = null; // fixed by the first card so relative sizes are real
@@ -935,12 +951,16 @@
     });
   }
 
-  var build = Promise.all([
-    Promise.all(collectFonts(SPEC).map(function (f) {
-      return document.fonts.load(f).catch(function () { console.warn('[three-card] font not loaded: ' + f); });
-    })),
-    Promise.all(collectImages(SPEC).map(loadImage))
-  ]).then(function () {
+  function loadAssets(spec) {
+    return Promise.all([
+      Promise.all(collectFonts(spec).map(function (f) {
+        return document.fonts.load(f).catch(function () { console.warn('[three-card] font not loaded: ' + f); });
+      })),
+      Promise.all(collectImages(spec).map(loadImage))
+    ]);
+  }
+
+  var build = loadAssets(SPEC).then(function () {
     specCards.forEach(function (c, i) {
       var card = buildCard(c, i);
       card.state = proxies[i];

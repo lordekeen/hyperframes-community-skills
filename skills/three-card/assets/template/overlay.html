@@ -1,0 +1,28 @@
+<template>
+  <!-- {{TITLE}}: 3D cards over the film, built by the three-card skill.
+       Copy, layout, timing and poses: assets/cards/{{ID}}/cards.js. Seconds count from the host's data-start. -->
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    #{{ID}}-canvas { position: absolute; inset: 0; width: {{WIDTH}}px; height: {{HEIGHT}}px; }
+    /* Hidden text in every font the cards use, so HyperFrames embeds them before the faces are painted. */
+    #{{ID}}-fonts { position: absolute; left: 0; top: 0; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="{{WIDTH}}" data-height="{{HEIGHT}}" data-composition-variables='{{VARIABLES}}'>
+    <div id="{{ID}}-panes"></div>
+    <canvas id="{{ID}}-canvas" width="{{WIDTH}}" height="{{HEIGHT}}"></canvas>
+    <div id="{{ID}}-fonts" aria-hidden="true" data-layout-ignore>{{FONT_PROBES}}</div>
+  </div>
+  <!-- Pinned: three r147 is the last release with the global build/three.min.js. The film's own index.html loads GSAP. -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="assets/cards/{{ID}}/cards.js"></script>
+  <script src="assets/kit/card3d.js"></script>
+  <script src="assets/kit/card3d-overlay.js"></script>
+  <script>
+    window.__timelines = window.__timelines || {};
+    window.__timelines["{{ID}}"] = window.ThreeCardKit.mountOverlay("{{ID}}", {
+      canvas: document.getElementById("{{ID}}-canvas"),
+      panes: document.getElementById("{{ID}}-panes"),
+      vars: window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {},
+    });
+  </script>
+</template>
